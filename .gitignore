@@ -2,6 +2,7 @@
 
 # dependencies
 /node_modules
+/my-vapi-agent
 /.pnp
 .pnp.*
 .yarn/*
