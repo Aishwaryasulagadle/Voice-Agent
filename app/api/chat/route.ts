@@ -21,7 +21,7 @@ export async function POST(req: NextRequest) {
     const openaiApiKey = rawOpenAIKey ? rawOpenAIKey.replace(/^["']|["']$/g, "").trim() : "";
 
     let client: OpenAI;
-    let modelName: string;
+    let candidateModels: string[] = [];
 
     if (
       groqApiKey &&
@@ -32,14 +32,14 @@ export async function POST(req: NextRequest) {
         apiKey: groqApiKey,
         baseURL: "https://api.groq.com/openai/v1",
       });
-      modelName = "llama-3.3-70b-versatile";
+      candidateModels = [ "openai/gpt-oss-120b", "openai/gpt-oss-20b"];
     } else if (
       openaiApiKey &&
       openaiApiKey !== "your_openai_api_key_here" &&
       openaiApiKey !== "your_api_key_here"
     ) {
       client = new OpenAI({ apiKey: openaiApiKey });
-      modelName = "gpt-4o";
+      candidateModels = ["gpt-4o-mini", "gpt-4o"];
     } else {
       return NextResponse.json(
         { error: "Neither GROQ_API_KEY nor OPENAI_API_KEY is configured in server .env.local" },
@@ -76,14 +76,28 @@ export async function POST(req: NextRequest) {
       { role: "user", content: message },
     ];
 
-    const completion = await client.chat.completions.create({
-      model: modelName,
-      messages,
-      temperature: 0.3,
-      max_tokens: 300,
-    });
+    let aiResponse = "";
+    let modelUsed = "";
 
-    const aiResponse = completion.choices[0]?.message?.content?.trim();
+    for (const mName of candidateModels) {
+      try {
+        const completion = await client.chat.completions.create({
+          model: mName,
+          messages,
+          temperature: 0.3,
+          max_tokens: 300,
+        });
+
+        const rawContent = completion.choices[0]?.message?.content?.trim();
+        if (rawContent) {
+          aiResponse = rawContent.replace(/<think>[\s\S]*?<\/think>/gi, "").trim();
+          modelUsed = mName;
+          break;
+        }
+      } catch (err) {
+        console.warn(`Chat model ${mName} failed, trying next:`, err);
+      }
+    }
 
     if (!aiResponse) {
       return NextResponse.json(
@@ -119,17 +133,25 @@ Transcript:
 ${fullText}
         `.trim();
 
-        const extractRes = await client.chat.completions.create({
-          model: modelName,
-          messages: [{ role: "user", content: extractionPrompt }],
-          temperature: 0.1,
-          response_format: { type: "json_object" },
-        });
+        for (const mName of candidateModels) {
+          try {
+            const extractRes = await client.chat.completions.create({
+              model: mName,
+              messages: [{ role: "user", content: extractionPrompt }],
+              temperature: 0.1,
+              response_format: { type: "json_object" },
+            });
 
-        const extractedJsonStr = extractRes.choices[0]?.message?.content?.trim();
-        if (extractedJsonStr) {
-          const leadData: LeadRecord = JSON.parse(extractedJsonStr);
-          await saveLeadToNeon(leadData);
+            const extractedJsonStr = extractRes.choices[0]?.message?.content?.trim();
+            if (extractedJsonStr) {
+              const match = extractedJsonStr.match(/\{[\s\S]*\}/);
+              if (match) {
+                const leadData: LeadRecord = JSON.parse(match[0]);
+                await saveLeadToNeon(leadData);
+                break;
+              }
+            }
+          } catch (e) {}
         }
       } catch (dbErr) {
         console.warn("Direct Neon DB save error:", dbErr);
@@ -138,7 +160,7 @@ ${fullText}
 
     return NextResponse.json({
       response: aiResponse,
-      modelUsed: modelName,
+      modelUsed: modelUsed,
     });
   } catch (error: any) {
     console.error("Receptionist Chat API Error:", error);

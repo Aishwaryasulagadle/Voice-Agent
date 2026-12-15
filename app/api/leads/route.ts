@@ -34,26 +34,29 @@ export async function POST(req: NextRequest) {
     const openaiApiKey = rawOpenAIKey ? rawOpenAIKey.replace(/^["']|["']$/g, "").trim() : "";
 
     let client: OpenAI | null = null;
-    let modelName = "llama-3.3-70b-versatile";
+    let candidateModels: string[] = [];
 
     if (groqApiKey && !groqApiKey.includes("your_")) {
       client = new OpenAI({ apiKey: groqApiKey, baseURL: "https://api.groq.com/openai/v1" });
+      candidateModels = ["openai/gpt-oss-120b", "openai/gpt-oss-20b"];
     } else if (openaiApiKey && !openaiApiKey.includes("your_")) {
       client = new OpenAI({ apiKey: openaiApiKey });
-      modelName = "gpt-4o";
+      candidateModels = ["gpt-4o-mini", "gpt-4o"];
     }
 
     let extractedData: LeadRecord = {
       summary: message || "Caller inquiry",
     };
 
-    if (client) {
-      try {
-        const fullTranscriptText = (history || [])
-          .map((h: any) => `${h.role}: ${h.content}`)
-          .join("\n") + `\nuser: ${message || ""}`;
+    if (client && candidateModels.length > 0) {
+      const historyText = (history || [])
+        .map((h: any) => `${h.role}: ${h.content}`)
+        .join("\n");
+      const fullTranscriptText = message && message !== "End of Call Transcript Save"
+        ? `${historyText}\nuser: ${message}`
+        : historyText;
 
-        const extractionPrompt = `
+      const extractionPrompt = `
 Extract structured caller/lead appointment details from this voice conversation transcript.
 If a detail is not mentioned, set it to null.
 
@@ -72,21 +75,28 @@ Return strictly valid JSON in this structure:
 
 Transcript:
 ${fullTranscriptText}
-        `.trim();
+      `.trim();
 
-        const response = await client.chat.completions.create({
-          model: modelName,
-          messages: [{ role: "user", content: extractionPrompt }],
-          temperature: 0.1,
-          response_format: { type: "json_object" },
-        });
+      for (const mName of candidateModels) {
+        try {
+          const response = await client.chat.completions.create({
+            model: mName,
+            messages: [{ role: "user", content: extractionPrompt }],
+            temperature: 0.1,
+            response_format: { type: "json_object" },
+          });
 
-        const jsonStr = response.choices[0]?.message?.content?.trim();
-        if (jsonStr) {
-          extractedData = JSON.parse(jsonStr);
+          const jsonStr = response.choices[0]?.message?.content?.trim();
+          if (jsonStr) {
+            const match = jsonStr.match(/\{[\s\S]*\}/);
+            if (match) {
+              extractedData = JSON.parse(match[0]);
+              break;
+            }
+          }
+        } catch (err) {
+          console.warn(`Lead extraction model ${mName} failed, retrying next:`, err);
         }
-      } catch (err) {
-        console.warn("Structured extraction fallback:", err);
       }
     }
 

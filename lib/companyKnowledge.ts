@@ -1,37 +1,34 @@
 /**
- * Default Company Knowledge Base for AI Receptionist Mode
+ * Default Company Knowledge Base for JDS Receptionist Mode
  */
 export const DEFAULT_COMPANY_KNOWLEDGE = `
 [COMPANY NAME]
-Voice AI Solutions Inc.
+JDS (JDS Solutions & Services)
 
 [BUSINESS HOURS]
-Monday - Friday: 9:00 AM - 6:00 PM EST
-Saturday - Sunday: Closed
+Monday - Saturday: 10:00 AM - 7:00 PM IST
+Sunday: Closed
 
 [LOCATION & CONTACT]
-Address: 100 Innovation Way, Tech District, San Francisco, CA
-Phone: +1 (800) 555-8642
-Email: support@voiceaisolutions.com
-Website: https://voiceaisolutions.com
+Address: Office No.545, 4th Floor, Solitaire business Hub, opp. Ambience Hotel, Vishnu Dev Nagar, Wakad, Pimpri-Chinchwad, Pune, Maharashtra 411057
+Phone: 09513886363 / +91 7720954184
+Email: info.jdsolution2018@gmail.com
+Website: https://www.jdsolution.in/
 
-[SERVICES & PRODUCTS]
-1. Real-Time AI Voice Agents: Custom WebRTC & Phone call AI Receptionists for business.
-2. Web & Mobile App Development: Full-stack Next.js, React, and React Native apps.
-3. Voice AI Integration: Ultra-fast Groq Llama-3.3-70b & Whisper speech-to-text integration.
+[CORE SERVICES & IVR OPTIONS]
+1. Web Application: Full-stack web app development, custom web portals, Next.js, React, backend APIs.
+2. App Development: iOS and Android mobile app development, cross-platform apps, Flutter/React Native.
+3. Meta Ads: Facebook & Instagram ad campaigns, high-ROI lead generation, digital marketing strategies.
+4. Video Services: Promotional videos, commercial ad editing, corporate video production, reels & creative design.
 
-[PRICING & PLANS]
-- Starter Plan: $99/month for 500 voice minutes.
-- Pro Plan: $299/month for 2,500 voice minutes with 24/7 dedicated support.
-- Enterprise Plan: Custom pricing tailored for high-volume corporate call centers.
+[PRICING OVERVIEW]
+- Web Application: Starting from ₹50,000
+- App Development: Starting from ₹60,000
+- Meta Ads: Starting from ₹15,000 / month
+- Video Services: Starting from ₹10,000
 
-[FREQUENTLY ASKED QUESTIONS]
-Q: How do I schedule a live demo?
-A: You can schedule a live demo by emailing demo@voiceaisolutions.com or contacting our receptionist team.
-
-Q: Is there a free trial available?
-A: Yes, we offer a 14-day free trial including 100 free voice minutes.
-
-Q: What languages do your voice agents speak?
-A: Our AI voice agents support English, Spanish, French, German, and over 30 global languages.
+[MEETING & CONSULTATION SCHEDULING]
+- Clients can schedule a 1-on-1 meeting or consultation with the JDS expert team.
+- Meetings can be scheduled Monday to Saturday between 10:00 AM and 7:00 PM IST.
+- We require the caller's Name, Phone number or Email, Service requirement (1: Web App, 2: App Dev, 3: Meta Ads, 4: Video), and preferred Day & Time for the meeting.
 `.trim();

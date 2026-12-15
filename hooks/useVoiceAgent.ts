@@ -4,6 +4,7 @@ import { useState, useRef, useEffect, useCallback } from "react";
 import Vapi from "@vapi-ai/web";
 import { AgentStatus, Message, VoiceAgentConfig } from "@/types/voice";
 import { DEFAULT_COMPANY_KNOWLEDGE } from "@/lib/companyKnowledge";
+import { buildReceptionistSystemPrompt } from "@/lib/constants";
 
 export function useVoiceAgent() {
   // Central State Management
@@ -29,6 +30,7 @@ export function useVoiceAgent() {
   const streamRef = useRef<MediaStream | null>(null);
   const timerRef = useRef<NodeJS.Timeout | null>(null);
   const aiAudioRef = useRef<HTMLAudioElement | null>(null);
+  const messagesRef = useRef<Message[]>([]);
 
   // Helper to add transcript messages
   const addTranscriptMessage = useCallback((role: "user" | "assistant", text: string) => {
@@ -38,7 +40,7 @@ export function useVoiceAgent() {
       if (lastMsg && lastMsg.role === role && lastMsg.content === text.trim()) {
         return prev;
       }
-      return [
+      const updated = [
         ...prev,
         {
           id: Math.random().toString(36).substring(2, 9),
@@ -47,11 +49,14 @@ export function useVoiceAgent() {
           timestamp: Date.now(),
         },
       ];
+      messagesRef.current = updated;
+      return updated;
     });
   }, []);
 
   // Save full completed conversation transcript to Neon DB
-  const saveCallTranscriptToDb = useCallback(async (currentMessages: Message[]) => {
+  const saveCallTranscriptToDb = useCallback(async () => {
+    const currentMessages = messagesRef.current;
     if (!currentMessages || currentMessages.length === 0) return;
     try {
       await fetch("/api/leads", {
@@ -86,6 +91,7 @@ export function useVoiceAgent() {
         vapi.on("call-end", () => {
           setIsVapiConnected(false);
           setStatus("idle");
+          saveCallTranscriptToDb();
         });
 
         vapi.on("speech-start", () => {
@@ -191,7 +197,21 @@ export function useVoiceAgent() {
     if (vapiRef.current && assistantId && assistantId !== "your_vapi_assistant_id_here") {
       try {
         setStatus("listening");
-        await vapiRef.current.start(assistantId);
+        const systemPrompt = buildReceptionistSystemPrompt(companyKnowledge);
+        await vapiRef.current.start(assistantId, {
+          model: {
+            provider: "openai",
+            model: "gpt-4o",
+            temperature: 0.7,
+            messages: [
+              {
+                role: "system",
+                content: systemPrompt,
+              },
+            ],
+          },
+          firstMessage: "Hello! This is Sara speaking from JDS. How can I help you today?",
+        });
         return;
       } catch (err) {
         console.warn("Vapi WebRTC start fallback to Groq pipeline:", err);
@@ -273,7 +293,7 @@ export function useVoiceAgent() {
       } catch (e) {}
       setIsVapiConnected(false);
       setStatus("idle");
-      saveCallTranscriptToDb(messages);
+      saveCallTranscriptToDb();
       return;
     }
 
@@ -289,8 +309,8 @@ export function useVoiceAgent() {
       setStatus("idle");
     }
 
-    saveCallTranscriptToDb(messages);
-  }, [isVapiConnected, messages, saveCallTranscriptToDb, stopMicrophoneStream]);
+    saveCallTranscriptToDb();
+  }, [isVapiConnected, saveCallTranscriptToDb, stopMicrophoneStream]);
 
   const processVoicePipeline = async (blob: Blob) => {
     setStatus("transcribing");
@@ -515,7 +535,7 @@ export function useVoiceAgent() {
 
   const clearConversation = useCallback(() => {
     stopAiAudio();
-    saveCallTranscriptToDb(messages);
+    saveCallTranscriptToDb();
     setMessages([]);
     setErrorMessage(null);
     if (micAudioUrl) {

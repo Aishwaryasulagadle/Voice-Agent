@@ -2,6 +2,7 @@
 
 import React from "react";
 import { AgentStatus } from "@/types/voice";
+import { CheckCircle2, AlertTriangle, Sparkles, Activity } from "lucide-react";
 
 interface VoiceStatusProps {
   status: AgentStatus;
@@ -12,52 +13,52 @@ export default function VoiceStatus({ status }: VoiceStatusProps) {
     switch (status) {
       case "listening":
         return {
-          icon: "🔴",
+          icon: <Activity className="w-4 h-4 text-blue-400 animate-pulse" />,
           label: "Listening...",
-          subtext: "Speak clearly into your microphone",
-          badgeColor: "bg-rose-950/80 text-rose-300 border-rose-500/40 animate-pulse",
-          dotColor: "bg-rose-500 animate-ping",
+          subtext: "Live audio streaming enabled",
+          badgeColor: "bg-blue-950/90 text-blue-300 border-blue-500/50 shadow-blue-950",
+          dotColor: "bg-blue-400 animate-ping",
         };
       case "transcribing":
         return {
-          icon: "⏳",
+          icon: <Sparkles className="w-4 h-4 text-sky-400 animate-spin" />,
           label: "Transcribing...",
-          subtext: "Converting your speech to text",
-          badgeColor: "bg-amber-950/80 text-amber-300 border-amber-500/40 animate-pulse",
-          dotColor: "bg-amber-400 animate-pulse",
+          subtext: "Converting voice speech to text",
+          badgeColor: "bg-blue-950/90 text-sky-300 border-sky-500/50 shadow-blue-950",
+          dotColor: "bg-sky-400 animate-pulse",
         };
       case "thinking":
         return {
-          icon: "🧠",
+          icon: <Sparkles className="w-4 h-4 text-indigo-400 animate-bounce" />,
           label: "Thinking...",
-          subtext: "Formulating intelligent AI response",
-          badgeColor: "bg-indigo-950/80 text-indigo-300 border-indigo-500/40 animate-pulse",
+          subtext: "Knowledge base reasoning in progress",
+          badgeColor: "bg-indigo-950/90 text-indigo-300 border-indigo-500/50 shadow-indigo-950",
           dotColor: "bg-indigo-400 animate-pulse",
         };
       case "speaking":
         return {
-          icon: "🔊",
+          icon: <Activity className="w-4 h-4 text-sky-400 animate-pulse" />,
           label: "Speaking...",
-          subtext: "AI is speaking response aloud",
-          badgeColor: "bg-cyan-950/80 text-cyan-300 border-cyan-500/40 animate-pulse",
-          dotColor: "bg-cyan-400 animate-ping",
+          subtext: "Streaming natural neural voice audio",
+          badgeColor: "bg-blue-950/90 text-sky-300 border-blue-500/50 shadow-blue-950",
+          dotColor: "bg-sky-400 animate-ping",
         };
       case "error":
         return {
-          icon: "⚠️",
+          icon: <AlertTriangle className="w-4 h-4 text-red-400" />,
           label: "Error",
           subtext: "Something went wrong",
-          badgeColor: "bg-rose-950/80 text-rose-300 border-rose-500/40",
-          dotColor: "bg-rose-500",
+          badgeColor: "bg-red-950/90 text-red-300 border-red-500/50",
+          dotColor: "bg-red-500",
         };
       case "idle":
       default:
         return {
-          icon: "🎤",
-          label: "Ready to talk",
-          subtext: "Tap the microphone to start speaking",
-          badgeColor: "bg-slate-800/80 text-slate-200 border-slate-700/60",
-          dotColor: "bg-emerald-400",
+          icon: <CheckCircle2 className="w-4 h-4 text-blue-400" />,
+          label: "System Ready",
+          subtext: "Microphone & LLM ready for voice interaction",
+          badgeColor: "bg-black/90 text-blue-200 border-blue-900/60",
+          dotColor: "bg-blue-400",
         };
     }
   };
@@ -67,16 +68,26 @@ export default function VoiceStatus({ status }: VoiceStatusProps) {
   return (
     <div
       aria-live="polite"
-      className="w-full flex items-center justify-between pb-4 border-b border-slate-800/80 relative z-10"
+      className="w-full flex items-center justify-between pb-3 border-b border-blue-950/80 relative z-10"
     >
-      <div className="flex items-center gap-2.5">
-        <span className={`h-3 w-3 rounded-full ${current.dotColor}`} />
-        <div className="flex flex-col">
-          <span className="text-xs font-bold uppercase tracking-wider text-slate-200">
-            {current.icon} {current.label}
-          </span>
-          <span className="text-[11px] text-slate-400 font-sans">{current.subtext}</span>
+      <div className="flex items-center gap-3">
+        <div className="p-2 rounded-xl bg-black border border-blue-900/80">
+          {current.icon}
         </div>
+        <div className="flex flex-col text-left">
+          <div className="flex items-center gap-2">
+            <span className="text-xs font-bold uppercase tracking-wider text-white">
+              {current.label}
+            </span>
+            <span className={`h-2 w-2 rounded-full ${current.dotColor}`} />
+          </div>
+          <span className="text-[11px] text-blue-300/70 font-sans">{current.subtext}</span>
+        </div>
+      </div>
+
+      <div className="hidden sm:flex items-center gap-1.5 px-3 py-1 rounded-full bg-black/90 border border-blue-900/80 text-[10px] font-mono text-blue-400">
+        <span className="w-1.5 h-1.5 rounded-full bg-blue-400 animate-pulse" />
+        <span>WebRTC / REST Pipeline</span>
       </div>
     </div>
   );
